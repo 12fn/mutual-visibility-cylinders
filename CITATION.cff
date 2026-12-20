@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below, and cite Korže and Vesel for the problem and the conjecture."
+title: "Mutual visibility on cylinders"
+type: software
+authors:
+  - family-names: Norris
+    given-names: Finnegan
+    affiliation: Independent researcher
+date-released: 2026-12-19
+year: 2026
+url: "https://github.com/12fn/mutual-visibility-cylinders"
+repository-code: "https://github.com/12fn/mutual-visibility-cylinders"
+license: Apache-2.0
+keywords:
+  - mutual visibility
+  - Cartesian products
+  - paths and cycles
+  - formal verification
+  - Lean 4
+references:
+  - type: article
+    authors:
+      - family-names: Korže
+        given-names: Danilo
+      - family-names: Vesel
+        given-names: Aleksander
+    title: "Mutual-visibility sets in Cartesian products of paths and cycles"
+    journal: "Results in Mathematics"
+    volume: 79
+    year: 2024
+    doi: "10.1007/s00025-024-02139-x"
+    identifiers:
+      - type: other
+        value: "arXiv:2309.15201v1"

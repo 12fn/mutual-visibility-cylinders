@@ -1,0 +1,287 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in,top=0.95in,bottom=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[no-math]{fontspec}
+\setmonofont{DejaVu Sans Mono}[Scale=0.80]
+\usepackage{booktabs,array}
+\usepackage{xcolor}
+\usepackage{fancyvrb}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+
+\title{Mutual visibility on cylinders}
+\thanks{Draft preprint, not peer reviewed. The repository \url{https://github.com/12fn/mutual-visibility-cylinders} contains the Lean development, programs and certificates.}
+\author{Finnegan Norris}
+\address{Independent researcher}
+\date{December 2026}
+\keywords{Mutual visibility, Cartesian product, paths, cycles, formal verification}
+
+\begin{document}
+\emergencystretch=3em
+\begin{abstract}
+Korže and Vesel conjectured that the largest mutual-visibility set in
+$P_s\square C_t$ has size $\min\{3s,2t\}$ for $t\ge12$.
+We prove this for every positive $s$. For $t\ge18$ we construct two ordered
+families of triples. An obstruction lemma for monotone grid paths shows
+that their spacing and the order of repeated columns guarantee visibility.
+For $12\le t\le17$ we give explicit certificates for the equalities
+already reported by Korže and Vesel. The entire theorem has been checked in Lean~4.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+Mark some vertices of a graph. Two marks see each other if some shortest
+path joining them has no internal mark. A set in which every pair sees
+each other is a \emph{mutual-visibility set}, and $\mu$ denotes its maximum
+possible size. We consider the Cartesian product of a path on $s$ vertices
+and a cycle on $t$ vertices. Korže and Vesel \cite[Conjecture~2.6, p.~9 of the preprint]{KV} state
+\begin{quote}
+Conjecture 2.6. If $t\ge12$, then $\mu(P_s\square C_t)=\min\{3s,2t\}$.
+\end{quote}
+\begin{theorem}\label{main}
+For every integer $s\ge1$ and every integer $t\ge12$, we have $\mu(P_s\square C_t)=\min\{3s,2t\}$.
+\end{theorem}
+
+\subsection{Prior work}
+Korže and Vesel \cite{KV} prove the upper bound (Proposition~2.1),
+cover $s\le2$ (including Di Stefano's Lemma~2.8 for $s=1$, and
+Proposition~2.2 for $s=2$) and $s\ge t-1$ (Theorem~2.4), and report
+equality for $12\le t\le17$ (Remark~2.5).
+The remaining range is $t\ge18$, $3\le s\le t-2$.
+We give a uniform proof there and a single Lean theorem for the whole conjecture.
+The literature check of 19 December 2026 found no other claim of a resolution.
+Access to some indexes was partial, so priority is unconfirmed.
+
+It suffices to construct a board with three marks per row at height
+$\lfloor 2t/3\rfloor$ and one with two marks per column at height
+$\lceil 2t/3\rceil$. The difficulty is to attain these counts while leaving
+a shortest path open for every pair. We show that if well-separated marks
+block all such paths along a chosen arc, two marks on opposite sides of
+the resulting rectangle must occur in a particular order. Our construction
+rules out this order by making all repeated columns span a common row.
+
+\subsection{Methods and tool disclosure}
+The proof in this paper (the monotone path lemma, the visibility criterion
+and the construction) and its Lean~4 formalisation were produced by AI agents (Anthropic's Claude models and OpenAI's GPT models, the latter via Codex)
+working on a problem chosen by the author and under the author's direction.
+The supporting computations of Section~\ref{verification} were written and run
+by AI agents. A preliminary analysis supplied the two-family starting point,
+the common row cut, spacing and reduction to critical heights, and the search
+code for the small boards. The text of this paper was drafted by an AI agent.
+No part of the argument has been checked line by line by a human referee.
+Independently of how it was produced, the correctness of Theorem~\ref{main},
+in the form stated in Section~\ref{verification}, is certified by the Lean
+kernel. The author takes responsibility for the content.
+
+\section{Geometry and upper bound}
+
+Write vertices as $(a,c)$ with $0\le a<s$ and $0\le c<t$. A row is a copy of the cycle and a column is a copy of the path. Call the vertices of a set $M$ marks. An edge changes the row by one or the column by one modulo $t$, keeping the other coordinate fixed.
+
+Thus the distance is
+\[
+ |a-a'|+\min\{|c-c'|,t-|c-c'|\}.
+\]
+The two summands separately lower-bound the respective step counts, and taking the two corresponding shortest paths in succession attains the sum. In particular every shortest path is monotone in row number and follows a shortest arc in the column coordinate. Either arc is allowed for a tie.
+
+In a column, three marks would block visibility between the extreme two. In a row with four marks in cyclic order, both arcs between the first and third go through another mark. Consequently
+\[
+ |M|\le \min\{3s,2t\}.
+\]
+This is also Proposition~2.1 of \cite{KV}.
+
+\section{A monotone path lemma}
+
+The following lemma allows obstacles in the same column two rows apart. Its two alternatives locate witnesses on opposite sides of a rectangle.
+
+Consider an integer rectangle $[0,X]\times[0,Y]$ with a set $B$ of obstacles excluding the origin. Suppose distinct obstacles differ by at least two in at least one coordinate. A cell is \emph{reachable} if there is a path from the origin by positive unit steps along the axes, avoiding $B$ except possibly at the last cell. Thus one can enter an obstacle but cannot step out of it.
+
+\begin{lemma} If $(x,y)$ is unreachable, at least one of the following holds.
+\[
+\begin{array}{ll}
+ (H)& (p,0),(r,y)\in B,\qquad p+2y\le r<x,\\
+ (V)& (0,p),(x,r)\in B,\qquad p+2x\le r<y.
+\end{array}
+\]
+In each alternative $p>0$, since the origin is free. When the two boundary lines coincide the witnesses may be the same obstacle.
+
+\end{lemma}
+\begin{proof} Induct on $x+y$. On an axis, an unreachable cell has an earlier obstacle on the axis, which works as both witnesses. The origin is reachable.
+
+Let $x,y>0$. Each predecessor $L=(x-1,y)$ and $D=(x,y-1)$ is either an obstacle or an unreachable free cell. Both cannot be obstacles. If $L$ is free and has (H), the same witnesses give (H) at $(x,y)$. Likewise (V) at a free $D$ propagates. After excluding these possibilities, a free $L$ must have (V), and a free $D$ must have (H). They cannot both be free, since their inequalities would give
+\[
+ y>1+2(x-1),\qquad x>1+2(y-1),
+\]
+forcing $y\ge2x$ and $x\ge2y$.
+
+If $L$ is an obstacle, take (H) at $D$, say $(p,0),(r,y-1)\in B$ with $p+2(y-1)\le r<x$. Since $r\le x-1$ and $(r,y-1)$ differs from $L$ by one in the second coordinate, separation from $L$ forces $r+2\le x-1$. Thus $(p,0),L$ give (H). If $D$ is an obstacle, interchange the coordinates to get (V). This proves the lemma. \end{proof}
+
+\section{A sufficient condition on the cylinder}
+
+\begin{proposition}\label{criterion} Suppose there is an integer $b\ge2$ with $4b>t$ such that
+
+\begin{enumerate}\item Two distinct marks in one row are at cyclic distance at least $b$.
+\item Marks in consecutive rows are at cyclic column distance at least two.
+\item Each column contains at most two marks. For every column with two, the closed interval of their row numbers contains a common number $m$, the same for all such columns.
+
+\end{enumerate}Then $M$ is a mutual-visibility set.
+
+\end{proposition}
+\begin{proof}
+Choose two marks. Unwrap one shortest column arc between them, orienting the pair so that the arc goes clockwise. Measure the row steps towards the other endpoint by $x$ and the clockwise steps by $y$. We get a rectangle from $(0,0)$ to $(X,Y)$ where $2Y\le t$. Put all marks in this rectangle except the origin into $B$. The arc has no repeated column, and conditions 1 and 2 imply the separation hypothesis of the lemma.
+
+Alternative (H) for $(X,Y)$ would put another mark on each endpoint column. If $Y=0$, the starting mark, the mark at $p$ and the ending mark are three distinct marks in that column. If $Y>0$, the two intervals $[0,p]$ and $[r,X]$ are disjoint because $r\ge p+2Y$. They cannot both contain the image of $m$ under the same translation and possible reflection of row coordinates. This contradicts condition 3.
+
+Alternative (V) would require $p\ge b$ and $Y-r\ge b$ by condition 1, since the corresponding arc lengths are at most half a turn. As $r\ge p$, this gives $Y\ge2b>t/2$. Both alternatives are impossible. A monotone path therefore reaches the ending mark and projects to a shortest path with no internal mark. \end{proof}
+
+\section{The construction for all $t\ge18$}
+
+Write
+\[
+ t=3b+e+f,\qquad b=\lfloor t/3\rfloor\ge6,\qquad
+ (e,f)=(0,0),(1,0),(1,1)
+\]
+for remainders $0,1,2$, respectively. For $0\le i<b$ form two families of triples
+\[
+ A_i=(i+e,\ i+b+e+f,\ i+2b+e+f),\qquad
+ B_i=(i,\ i+b+e,\ i+2b+e+f).
+\]
+Each triple is a row of marks at the displayed columns. All entries lie in $[0,t-1]$.
+
+Use the following permutation $\pi$ of $0,\ldots,b-1$.
+
+\begin{itemize}\item List the odd indices in increasing order.
+\item Append $2,0$ if $b$ is even, or $0,2$ if $b$ is odd.
+\item Append the even indices at least four in decreasing order.
+
+\end{itemize}The first element is $1$ and the last is $4$. Consecutive absolute differences lie in $[2,b-2]$. Within the three pieces they are two, and the two joins give $b-3,b-2$ for even $b$, or $b-2,b-3$ for odd $b$.
+
+Place the $A$ rows in \emph{reverse} $\pi$ order, then an optional middle row, then the $B$ rows in order $b-1-\pi_0,\ldots,b-1-\pi_{b-1}$, then an optional last row. Number all rows from zero. Use the following choices, where a dash means no row is inserted.
+
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+&\multicolumn{2}{c}{Height $\lfloor2t/3\rfloor$}&\multicolumn{2}{c}{Height $\lceil2t/3\rceil$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+$t$&Middle&Last&Middle&Last\\
+\midrule
+$3b$&---&---&---&---\\
+$3b+1$&---&---&$0,b$&---\\
+$3b+2$&$0,b+1,2b+1$&---&$0,b+1,2b+1$&$b$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{proof}[Verification of the construction] We verify the three conditions in Proposition~\ref{criterion} for both versions. We have $4b>t$.
+
+\smallskip\noindent\emph{Within rows.} The three clockwise gaps of an $A$ row are $b+f,b,b+e$. Those of a $B$ row are $b+e,b+f,b$. The two-point middle row has gaps $b,2b+1$, and the three-point middle row has gaps $b+1,b,b+1$. This proves condition 1.
+
+\smallskip\noindent\emph{Consecutive rows.} Within either family we compare a triple with a translate by $\delta$, after ordering their indices, where $2\le\delta\le b-2$. The original gaps are at least $b$. Each translated point lies between its original and the next original, at least two steps from both. Hence its distance to any original is at least two.
+
+The two rows facing the middle are $A_1$ and $B_{b-2}$. If the middle is absent then $f=0$. In cyclic order their entries alternate as
+\[
+ 1+e,\quad b-2,\quad b+1+e,\quad 2b-2+e,\quad
+ 2b+1+e,\quad t-2.
+\]
+The gaps, including the wrap, are $b-3-e,3+e,b-3,3,b-3,3+e$, all at least two.
+
+With a middle row, $e=1$ and the facing rows are
+\[
+ (2,b+2+f,2b+2+f),\qquad (b-2,2b-1,t-2).
+\]
+Column $0$ in the middle row is separated from both triples by at least two around the wrap. For $b+f$ the bounding entries in the first triple are $2,b+2+f$, and in the second they are $b-2,2b-1$. All four distances along these gaps are at least two. If $f=1$, the remaining middle column $2b+1$ is bounded by $b+3,2b+3$ and by $2b-1,t-2$, again with both margins at least two.
+
+Finally, when the last singleton is used, the preceding row is $B_{b-5}=(b-5,2b-4,3b-3)$. Its gap containing column $b$ has margins $5,b-4$. This proves condition 2.
+
+\smallskip\noindent\emph{Columns.} Within either family no column is repeated, since varying $i$ fills three disjoint blocks of length $b$. The omitted columns are
+
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+$t$&Absent from $A$&Absent from $B$\\
+\midrule
+$3b$&none&none\\
+$3b+1$&$0$&$b$\\
+$3b+2$&$0,b+1$&$b,2b+1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The middle and last rows use distinct omissions, so no column occurs more than twice. Any pair with one mark in each family spans row number $b$, whether or not the middle row is present. A pair using the middle row touches $b$. The singleton repeats a column in the first family, also spanning $b$. This proves condition 3 with $m=b$.
+
+\smallskip\noindent\emph{Size and arbitrary height.} The layout at the lower critical height has $\lfloor2t/3\rfloor$ full rows. The layout at the upper critical height has $2t$ marks, including the extra two marks for remainder one or four for remainder two beyond the $6b$ in the two families. For $s\le\lfloor2t/3\rfloor$ take the first $s$ rows of the shorter layout. For $s\ge\lceil2t/3\rceil$ append empty rows to the taller one. These operations preserve visibility because shortest paths stay between their endpoint rows. This gives the required $\min\{3s,2t\}$ marks for every height. Together with the upper bound this proves Theorem~\ref{main} for $t\ge18$.\end{proof}
+
+\section{Computations and verification}\label{verification}
+
+\subsection{Small circumferences} For completeness we supply a separate finite proof for $12\le t\le17$. The first number on each line is $t$. Each subsequent group gives one row, starting at row zero. Slashes separate column numbers. These boards were obtained by running the supplied search and reversing the order of rows when needed to put a short row last.
+
+\begingroup\small
+\begin{Verbatim}
+12  1/5/9 3/7/11 2/6/10 0/4/8 2/6/10 0/4/8 1/5/9 3/7/11
+13  1/5/10 3/8/12 2/7/11 0/4/9 2/6/11 0/4/8 1/5/9 3/7/12 6/10
+14  3/7/12 1/5/9 2/6/11 4/8/13 0/6/10 3/8/12 2/7/11 4/9/13 0/5/10 1
+15  4/9/14 3/8/13 2/7/12 0/5/10 1/6/11 3/8/13 2/7/12 0/5/10 4/9/14 1/6/11
+16  1/6/12 3/8/14 0/5/11 4/9/15 2/7/13 0/5/10 1/6/12 3/8/14 4/9/15 2/7/13 10/11
+17  1/6/12 4/10/16 2/7/13 0/5/11 3/8/14 5/9/15 0/7/12 6/11/16 2/9/14 3/10/15 1/8/13 4
+\end{Verbatim}
+\endgroup
+
+The certificates in \texttt{code/certificates.json} contain these boards and one path per unordered pair. The finite verification is as follows.
+\begin{enumerate}
+
+\item For each $t$, check that there are $2t$ distinct marks with in-range columns and that the mark with zero-based index $i$ has row $\lfloor i/3\rfloor$. Check that the mask equals $\sum_{(a,c)\in M} 2^{at+c}$.
+\item For each unordered pair $p,q$ in list order, take the low bit of its code to choose whether to interchange $p,q$. Discard this bit. Starting at $q$, read the remaining bits from least significant upwards, padding with zeros, for exactly the distance in Section~2. A one decrements the column modulo $t$. A zero takes one row step in the fixed direction from the row of $q$ towards the row of $p$ (use $-1$ if equal). Check all positions are in bounds, all internal positions unmarked and the final one $p$. Check that no nonzero bits remain.
+\item An independent distance test starts breadth-first search at each mark, recording distances to other marks but never expanding them. This gives the least lengths with no internal mark, since the allowed intermediate vertices are precisely the unmarked ones. Check equality with the distances in Section~2.
+
+\end{enumerate}All six boards pass. The checks cover $\sum_{t=12}^{17}\binom{2t}{2}=2471$ certified paths. The independent program \texttt{code/check.py} verifies the paths and performs the breadth-first searches.
+
+For any $s$, keep the marks in rows $0,\ldots,s-1$ and add empty rows as needed. Paths between retained marks stay within the retained rows, and their lengths are unchanged. Since mark $i$ lies in row $\lfloor i/3\rfloor$, the retained marks are precisely those with $0\le i<\min\{3s,2t\}$. This completes the proof of Theorem~\ref{main}.
+
+\subsection{Formal verification}
+In Lean~4.33.1 the theorem \texttt{Cylinder.Graph.korze\_vesel} has the following statement.
+\begin{Verbatim}
+theorem korze_vesel (s t : ℕ) (ht : 12 ≤ t) :
+    (∀ M, Inside s t M → MutualVisibility s t M → M.card ≤ min (3*s) (2*t)) ∧
+    ∃ M, Inside s t M ∧ MutualVisibility s t M ∧ M.card = min (3*s) (2*t)
+\end{Verbatim}
+Here $M$ is a finite set of pairs of natural numbers. The predicate
+\texttt{Inside} bounds both coordinates, and \texttt{MutualVisibility}
+requires a walk for each pair with no internal mark and length at most
+that of every walk between the same endpoints. The first conjunct gives
+the bound and the second supplies a set attaining it.
+The modules \texttt{Walk} and \texttt{Graph} prove the equivalence with
+the unrolled shortest-path criterion using the product edges.
+The uniform construction in \texttt{Main} needs no finite search.
+For the six small boards, \texttt{Check} proves soundness of the path
+checker for every height, and \texttt{Small} verifies the data by
+\texttt{decide +kernel}. The axiom report lists only \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}. Neither the search
+nor the Python checks enter the formal proof.
+
+\subsection{Additional checks}
+The Python and Lean checkers reject three changes to the first certificate.
+We exchanged columns between two rows, flipped a route step and cleared
+the mark mask, each time starting from the original. We also compared the
+printed boards and the Lean input with the saved certificates and checked
+the Python construction by breadth-first search at both critical heights
+for $12\le t\le75$. These tests provide computational evidence only.
+
+\begin{thebibliography}{KV}
+\bibitem{KV} Danilo Korže and Aleksander Vesel,
+\emph{Mutual-visibility sets in Cartesian products of paths and cycles},
+Results in Mathematics \textbf{79} (2024), article 116.
+\href{https://doi.org/10.1007/s00025-024-02139-x}{doi:10.1007/s00025-024-02139-x}.
+\href{https://arxiv.org/pdf/2309.15201v1#page=9}{arXiv:2309.15201v1, p.~9}.
+\end{thebibliography}
+\end{document}
+

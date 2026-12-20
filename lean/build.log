@@ -1,0 +1,16 @@
+Lean (version 4.33.1, aarch64-unknown-linux-gnu, commit 819816b2e0a3bf405af45ae5c7af2491d8f5bee6, Release)
+Checking Grid.lean
+Checking Model.lean
+Checking Upper.lean
+Checking Order.lean
+Checking Layout.lean
+Checking Main.lean
+'Cylinder.remaining' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Check.lean
+Checking Small.lean
+Checking Reject.lean
+Checking Complete.lean
+'Cylinder.conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Walk.lean
+Checking Graph.lean
+'Cylinder.Graph.korze_vesel' depends on axioms: [propext, Classical.choice, Quot.sound]
